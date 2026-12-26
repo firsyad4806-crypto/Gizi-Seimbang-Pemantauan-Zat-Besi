@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi Gizi Seimbang - Pemantauan Zat Besi (Fe)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            sage: {
+              50: '#f2f7f4',
+              100: '#e1ede6',
+              200: '#c5dcd0',
+              300: '#9cc2af',
+              400: '#6fa28a',
+              500: '#4f856d',
+              600: '#3c6a56',
+              700: '#325546',
+              800: '#2a453a',
+              900: '#233930',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f7f5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f3;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c5dcd0;
+      border-radius: 9999px;
+    }
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.25s ease-out;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .circular-progress {
+      transition: stroke-dashoffset 0.6s ease-in-out;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Toast Notification Container (pengganti alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-2"></div>
+
+
+  <!-- Login dan Registrasi Lokal -->
+  <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-50 via-white to-sage-100">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-7 sm:p-9">
+      <div class="text-center mb-7">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-sage-700 flex items-center justify-center text-white text-2xl shadow-lg">🌿</div>
+        <h1 class="text-2xl font-extrabold text-slate-900 mt-4">FeBalance</h1>
+        <p class="text-sm text-slate-500 mt-1">Gizi Seimbang & Pemantauan Zat Besi</p>
+      </div>
+      <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 mb-6">
+        <button id="login-tab" type="button" onclick="showAuthForm('login')" class="py-2.5 rounded-lg text-sm font-semibold bg-white text-emerald-700 shadow-sm">Login</button>
+        <button id="register-tab" type="button" onclick="showAuthForm('register')" class="py-2.5 rounded-lg text-sm font-semibold text-slate-500">Registrasi</button>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div><label class="block text-sm font-medium text-slate-700 mb-1.5" for="login-email">Email</label><input id="login-email" type="email" required autocomplete="username" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="nama@email.com"></div>
+        <div><label class="block text-sm font-medium text-slate-700 mb-1.5" for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Masukkan password"></div>
+        <p id="login-error" class="hidden text-sm text-rose-600"></p>
+        <button class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-md">Masuk ke FeBalance</button>
+      </form>
+      <form id="register-form" class="space-y-4 hidden">
+        <div><label class="block text-sm font-medium text-slate-700 mb-1.5" for="register-name">Nama lengkap</label><input id="register-name" type="text" required maxlength="80" autocomplete="name" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Nama Anda"></div>
+        <div><label class="block text-sm font-medium text-slate-700 mb-1.5" for="register-email">Email</label><input id="register-email" type="email" required autocomplete="email" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="nama@email.com"></div>
+        <div><label class="block text-sm font-medium text-slate-700 mb-1.5" for="register-password">Password</label><input id="register-password" type="password" required minlength="8" autocomplete="new-password" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Minimal 8 karakter"></div>
+        <p id="register-error" class="hidden text-sm text-rose-600"></p>
+        <button class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-md">Buat Akun</button>
+      </form>
+      <p class="text-[11px] text-slate-400 text-center mt-6 leading-relaxed">Akun dan data disimpan di browser/perangkat ini. Jangan gunakan password penting atau sama dengan akun lain.</p>
+    </div>
+  </section>
+
+  <!-- Layout Utama -->
+  <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row hidden">
+
+    <!-- Sidebar Navigasi (Desktop) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/80 shadow-sm z-30">
+      <div class="p-6 flex items-center gap-3 border-b border-slate-100">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sage-700 flex items-center justify-center text-white shadow-md shadow-emerald-200">
+          <!-- Icon Daun / Zat Besi -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 leading-tight">FeBalance</h1>
+          <p class="text-xs text-slate-500">Gizi Seimbang & Zat Besi</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-4 space-y-1.5" id="desktop-nav">
+        <button data-tab="beranda" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-emerald-50 text-emerald-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          Beranda
+        </button>
+        <button data-tab="edukasi" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          Edukasi
+        </button>
+        <button data-tab="makanan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+          Daftar Makanan
+        </button>
+        <button data-tab="hitung" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          Hitung Asupan Fe
+        </button>
+        <button data-tab="menu" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+          Rekomendasi Menu
+        </button>
+        <button data-tab="riwayat" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          Riwayat Asupan
+        </button>
+      </nav>
+
+      <div class="p-4 m-4 rounded-2xl bg-sage-50 border border-sage-200/70">
+        <p class="text-xs font-semibold text-sage-800 mb-1">Tips Penyerapan Fe</p>
+        <p class="text-xs text-sage-700 leading-relaxed">Konsumsilah makanan kaya Vitamin C (seperti jeruk atau jambu biji) bersamaan dengan sumber zat besi.</p>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <main class="flex-1 lg:pl-64 pb-24 lg:pb-10">
+      <!-- Header Mobile & Tablet -->
+      <header class="sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-slate-200/70 px-4 py-3 lg:px-8 lg:py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 lg:hidden">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-sage-700 flex items-center justify-center text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          </div>
+          <span class="font-bold text-slate-900 text-base">FeBalance</span>
+        </div>
+        <div class="hidden lg:block">
+          <h2 id="page-title" class="text-xl font-bold text-slate-900">Beranda</h2>
+          <p id="page-subtitle" class="text-xs text-slate-500">Ringkasan pemantauan zat besi (Fe) harian Anda</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200" id="header-date">Hari ini</span>
+          <div id="header-avatar" class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center border border-emerald-200">U</div>
+          <button type="button" onclick="logoutUser()" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-lg">Keluar</button>
+        </div>
+      </header>
+
+      <!-- Container Konten -->
+      <div class="max-w-5xl mx-auto p-4 lg:p-8 space-y-6">
+
+        <!-- 1. TAB BERANDA -->
+        <section id="tab-beranda" class="tab-content active space-y-6">
+          <!-- Banner Profil Pengguna -->
+          <div class="bg-gradient-to-r from-emerald-600 to-sage-700 rounded-3xl p-5 lg:p-6 text-white shadow-lg shadow-emerald-900/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl font-bold border border-white/30">
+                <span id="profile-avatar">U</span>
+              </div>
+              <div>
+                <p class="text-emerald-100 text-xs font-medium">Selamat datang,</p>
+                <h3 id="profile-name" class="text-xl font-bold">Pengguna</h3>
+                <p class="text-emerald-100 text-xs mt-0.5">Pemantauan asupan zat besi (Target Fe: <span class="font-semibold text-white">18 mg/hari</span>)</p>
+              </div>
+            </div>
+            <button onclick="switchTab('hitung')" class="self-start sm:self-center bg-white text-emerald-700 hover:bg-emerald-50 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              Catat Asupan
+            </button>
+          </div>
+
+          <!-- Ringkasan Asupan Harian + Circular Progress -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="md:col-span-2 bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm flex flex-col sm:flex-row items-center gap-6">
+              <!-- Circular Progress SVG -->
+              <div class="relative w-36 h-36 flex-shrink-0 flex items-center justify-center">
+                <svg class="w-36 h-36" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="52" stroke="#e2e8f0" stroke-width="10" fill="none" />
+                  <circle id="home-circular-bar" class="circular-progress" cx="60" cy="60" r="52" stroke="#10b981" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="326.72" stroke-dashoffset="326.72" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span id="home-percent" class="text-2xl font-extrabold text-slate-900">0%</span>
+                  <span class="text-[11px] font-medium text-slate-500">dari target</span>
+                </div>
+              </div>
+
+              <div class="flex-1 w-full space-y-4 text-center sm:text-left">
+                <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2">
+                  <h4 class="font-bold text-slate-900 text-lg">Asupan Zat Besi Hari Ini</h4>
+                  <span id="home-status-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Belum Tercapai</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                  <div class="bg-slate-50 rounded-2xl p-3">
+                    <p class="text-[11px] text-slate-500 font-medium">Terkonsumsi</p>
+                    <p class="text-lg font-bold text-emerald-600"><span id="home-current-fe">0.0</span> <span class="text-xs font-normal">mg</span></p>
+                  </div>
+                  <div class="bg-slate-50 rounded-2xl p-3">
+                    <p class="text-[11px] text-slate-500 font-medium">Target</p>
+                    <p class="text-lg font-bold text-slate-800">18.0 <span class="text-xs font-normal">mg</span></p>
+                  </div>
+                  <div class="bg-slate-50 rounded-2xl p-3">
+                    <p class="text-[11px] text-slate-500 font-medium">Sisa</p>
+                    <p class="text-lg font-bold text-slate-800"><span id="home-remain-fe">18.0</span> <span class="text-xs font-normal">mg</span></p>
+                  </div>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                  <div id="home-linear-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Kartu Status Cepat & Biaya -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm flex flex-col justify-between gap-4">
+              <div>
+                <h4 class="font-bold text-slate-900 text-base mb-1">Ringkasan Cepat</h4>
+                <p class="text-xs text-slate-500">Total makanan tercatat hari ini</p>
+              </div>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-emerald-50/70">
+                  <span class="text-xs font-medium text-emerald-900">Jumlah Item</span>
+                  <span id="home-item-count" class="text-sm font-bold text-emerald-700">0 item</span>
+                </div>
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50">
+                  <span class="text-xs font-medium text-slate-700">Estimasi Biaya</span>
+                  <span id="home-total-cost" class="text-sm font-bold text-slate-800">Rp 0</span>
+                </div>
+              </div>
+              <p id="home-motivation" class="text-xs text-slate-500 italic">"Mulai hari dengan sarapan bergizi kaya zat besi untuk menjaga energi dan fokus."</p>
+            </div>
+          </div>
+
+          <!-- Akses Cepat Fitur Lain -->
+          <div>
+            <h4 class="font-bold text-slate-900 mb-3 text-base">Akses Cepat</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              <button onclick="switchTab('edukasi')" class="bg-white hover:bg-emerald-50/60 border border-slate-200/70 rounded-2xl p-4 text-left transition-all shadow-sm group">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3 text-xl">📘</div>
+                <p class="font-semibold text-sm text-slate-800 group-hover:text-emerald-700">Edukasi Fe</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Pahami anemia</p>
+              </button>
+              <button onclick="switchTab('makanan')" class="bg-white hover:bg-emerald-50/60 border border-slate-200/70 rounded-2xl p-4 text-left transition-all shadow-sm group">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 text-xl">🥬</div>
+                <p class="font-semibold text-sm text-slate-800 group-hover:text-emerald-700">Daftar Makanan</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Katalog & harga</p>
+              </button>
+              <button onclick="switchTab('menu')" class="bg-white hover:bg-emerald-50/60 border border-slate-200/70 rounded-2xl p-4 text-left transition-all shadow-sm group">
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3 text-xl">🍱</div>
+                <p class="font-semibold text-sm text-slate-800 group-hover:text-emerald-700">Rekomendasi</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Menu ekonomis</p>
+              </button>
+              <button onclick="switchTab('riwayat')" class="bg-white hover:bg-emerald-50/60 border border-slate-200/70 rounded-2xl p-4 text-left transition-all shadow-sm group">
+                <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3 text-xl">📈</div>
+                <p class="font-semibold text-sm text-slate-800 group-hover:text-emerald-700">Riwayat & Grafik</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Tren mingguan</p>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. TAB EDUKASI -->
+        <section id="tab-edukasi" class="tab-content space-y-5">
+          <div class="bg-emerald-50 border border-emerald-200/80 rounded-3xl p-5 flex items-start gap-4">
+            <div class="text-3xl">🩺</div>
+            <div>
+              <h3 class="font-bold text-emerald-900 text-lg">Pusat Edukasi Zat Besi & Anemia</h3>
+              <p class="text-sm text-emerald-800/80 mt-1">Klik setiap kartu di bawah ini untuk membaca materi lengkap mengenai pentingnya zat besi (Fe) dan cara mencegah anemia.</p>
+            </div>
+          </div>
+
+          <div id="accordion-container" class="space-y-3">
+            <!-- Diisi otomatis oleh JavaScript -->
+          </div>
+        </section>
+
+        <!-- 3. TAB DAFTAR MAKANAN -->
+        <section id="tab-makanan" class="tab-content space-y-5">
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div class="relative flex-1">
+              <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input id="food-search" type="text" placeholder="Cari makanan (contoh: bayam, hati ayam...)" class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+            </div>
+            <div class="flex gap-2">
+              <button data-filter="Semua" class="filter-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white transition-all">Semua</button>
+              <button data-filter="Hewani" class="filter-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Hewani</button>
+              <button data-filter="Nabati" class="filter-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Nabati</button>
+            </div>
+          </div>
+
+          <div id="food-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Diisi otomatis oleh JavaScript -->
+          </div>
+        </section>
+
+        <!-- 4. TAB HITUNG ASUPAN FE -->
+        <section id="tab-hitung" class="tab-content space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <!-- Form Input Makanan -->
+            <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm h-fit space-y-4">
+              <h3 class="font-bold text-slate-900 text-lg">Tambah Asupan Hari Ini</h3>
+              <p class="text-xs text-slate-500">Pilih makanan dari katalog lokal dan tentukan jumlah porsinya.</p>
+
+              <form id="add-intake-form" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Makanan</label>
+                  <select id="intake-food-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500">
+                    <!-- Diisi oleh JS -->
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah Porsi</label>
+                    <input id="intake-portion" type="number" step="0.5" min="0.5" value="1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Estimasi Fe</label>
+                    <div id="preview-fe" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-700">0.0 mg</div>
+                  </div>
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                  Tambah ke Catatan
+                </button>
+              </form>
+            </div>
+
+            <!-- Daftar Konsumsi Hari Ini -->
+            <div class="lg:col-span-3 space-y-4">
+              <div class="bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="font-bold text-slate-900">Progress Target Harian</h4>
+                    <p class="text-xs text-slate-500">Target: 18.0 mg Fe / hari</p>
+                  </div>
+                  <div class="text-right">
+                    <span id="calc-total-fe" class="text-xl font-extrabold text-emerald-600">0.0 mg</span>
+                    <span id="calc-percent" class="block text-xs font-medium text-slate-500">0% tercapai</span>
+                  </div>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                  <div id="calc-progress-bar" class="bg-emerald-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                  <h4 class="font-bold text-slate-900">Makanan Dikonsumsi Hari Ini</h4>
+                  <button onclick="clearTodayIntake()" class="text-xs text-rose-600 hover:text-rose-700 font-medium">Kosongkan</button>
+                </div>
+                <div id="today-intake-list" class="space-y-2.5">
+                  <!-- Diisi oleh JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. TAB REKOMENDASI MENU -->
+        <section id="tab-menu" class="tab-content space-y-5">
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-lg">Rekomendasi Menu Ekonomis</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Paket susunan makanan harian terjangkau untuk membantu memenuhi kebutuhan zat besi.</p>
+            </div>
+            <span class="self-start sm:self-center text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Hemat & Kaya Fe</span>
+          </div>
+
+          <div id="menu-recommendations-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Diisi otomatis oleh JS -->
+          </div>
+        </section>
+
+        <!-- 6. TAB RIWAYAT ASUPAN -->
+        <section id="tab-riwayat" class="tab-content space-y-6">
+          <div class="bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+              <div>
+                <h3 class="font-bold text-slate-900 text-lg">Grafik Perkembangan Asupan Fe</h3>
+                <p class="text-xs text-slate-500">Perbandingan konsumsi 7 hari terakhir dengan target harian (18 mg)</p>
+              </div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Data Hari Ini Sinkron
+              </span>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="feHistoryChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm">
+            <h4 class="font-bold text-slate-900 mb-4">Ringkasan Riwayat Mingguan</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-100 text-xs text-slate-500 uppercase tracking-wider">
+                    <th class="pb-3 font-semibold">Hari</th>
+                    <th class="pb-3 font-semibold">Total Fe (mg)</th>
+                    <th class="pb-3 font-semibold">Target</th>
+                    <th class="pb-3 font-semibold text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body" class="divide-y divide-slate-100">
+                  <!-- Diisi oleh JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Bottom Navigation Bar (Mobile & Tablet) -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 px-2 py-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.04)]" id="mobile-nav">
+      <button data-tab="beranda" class="nav-btn-mobile flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-emerald-600">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px] font-semibold">Beranda</span>
+      </button>
+      <button data-tab="edukasi" class="nav-btn-mobile flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="text-[10px] font-medium">Edukasi</span>
+      </button>
+      <button data-tab="makanan" class="nav-btn-mobile flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+        <span class="text-[10px] font-medium">Makanan</span>
+      </button>
+      <button data-tab="hitung" class="nav-btn-mobile flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        <span class="text-[10px] font-medium">Hitung</span>
+      </button>
+      <button data-tab="menu" class="nav-btn-mobile flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+        <span class="text-[10px] font-medium">Menu</span>
+      </button>
+      <button data-tab="riwayat" class="nav-btn-mobile flex flex-col items-center gap-1 px-2 py-1 rounded-xl text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[10px] font-medium">Riwayat</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+
+    // ==================== AUTENTIKASI LOKAL ====================
+    // Catatan: localStorage bukan pengganti autentikasi server.
+    const USERS_KEY = 'febalance_users_v1';
+    const SESSION_KEY = 'febalance_session_v1';
+    let currentUser = null;
+
+    function readUsers() {
+      try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function saveUsers(users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+    async function hashPassword(password) {
+      if (!window.crypto || !crypto.subtle) {
+        throw new Error('Browser tidak mendukung enkripsi password. Jalankan aplikasi melalui localhost atau HTTPS.');
+      }
+      const bytes = new TextEncoder().encode(password);
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function showAuthForm(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+      document.getElementById('register-form').classList.toggle('hidden', isLogin);
+      document.getElementById('login-tab').className = isLogin
+        ? 'py-2.5 rounded-lg text-sm font-semibold bg-white text-emerald-700 shadow-sm'
+        : 'py-2.5 rounded-lg text-sm font-semibold text-slate-500';
+      document.getElementById('register-tab').className = !isLogin
+        ? 'py-2.5 rounded-lg text-sm font-semibold bg-white text-emerald-700 shadow-sm'
+        : 'py-2.5 rounded-lg text-sm font-semibold text-slate-500';
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('register-error').classList.add('hidden');
+    }
+    function showAuthError(id, message) {
+      const el = document.getElementById(id);
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+    function userDataKey() {
+      return `febalance_data_${currentUser.email}`;
+    }
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function loadUserData() {
+      const all = JSON.parse(localStorage.getItem(userDataKey()) || '{}');
+      todayIntake = Array.isArray(all[todayKey()]) ? all[todayKey()] : [];
+    }
+    function saveUserData() {
+      if (!currentUser) return;
+      let all = {};
+      try { all = JSON.parse(localStorage.getItem(userDataKey()) || '{}'); } catch {}
+      all[todayKey()] = todayIntake;
+      localStorage.setItem(userDataKey(), JSON.stringify(all));
+    }
+    function enterApp(user) {
+      currentUser = user;
+      localStorage.setItem(SESSION_KEY, user.email);
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      const initials = (user.name || 'U').trim().split(/\s+/).slice(0,2).map(x => x[0]).join('').toUpperCase();
+      document.getElementById('profile-name').textContent = user.name;
+      document.getElementById('profile-avatar').textContent = initials;
+      document.getElementById('header-avatar').textContent = initials;
+      loadUserData();
+      updateAllViews();
+      switchTab('beranda');
+    }
+    function logoutUser() {
+      saveUserData();
+      currentUser = null;
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      document.getElementById('login-form').reset();
+      showAuthForm('login');
+    }
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('register-name').value.trim();
+      const email = document.getElementById('register-email').value.trim().toLowerCase();
+      const password = document.getElementById('register-password').value;
+      const users = readUsers();
+      if (users[email]) return showAuthError('register-error', 'Email sudah terdaftar. Silakan login.');
+      if (password.length < 8) return showAuthError('register-error', 'Password minimal 8 karakter.');
+      try {
+        const passwordHash = await hashPassword(password);
+        users[email] = { name, email, passwordHash, createdAt: new Date().toISOString() };
+        saveUsers(users);
+        enterApp(users[email]);
+      } catch (err) {
+        showAuthError('register-error', err.message || 'Registrasi gagal.');
+      }
+    });
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const user = readUsers()[email];
+      if (!user) return showAuthError('login-error', 'Email belum terdaftar.');
+      try {
+        const passwordHash = await hashPassword(password);
+        if (passwordHash !== user.passwordHash) return showAuthError('login-error', 'Password salah.');
+        enterApp(user);
+      } catch (err) {
+        showAuthError('login-error', err.message || 'Login gagal.');
+      }
+    });
+
+    // Konfigurasi Target Zat Besi Harian (mg)
+    const DAILY_TARGET_FE = 18.0;
+
+    // Data Katalog Makanan Lokal Indonesia
+    const FOOD_DATABASE = [
+      { id: 1, name: 'Hati Ayam', category: 'Hewani', fe: 15.8, portion: '100g (2 potong)', price: 8000, emoji: '🍗' },
+      { id: 2, name: 'Bayam Rebus', category: 'Nabati', fe: 3.5, portion: '100g (1 mangkuk)', price: 3000, emoji: '🥬' },
+      { id: 3, name: 'Tempe Goreng/Kukus', category: 'Nabati', fe: 4.0, portion: '100g (2 potong)', price: 4000, emoji: '🟫' },
+      { id: 4, name: 'Tahu Putih', category: 'Nabati', fe: 3.4, portion: '100g (2 potong)', price: 3000, emoji: '⬜' },
+      { id: 5, name: 'Kacang Hijau Rebus', category: 'Nabati', fe: 2.8, portion: '100g (1 mangkuk)', price: 5000, emoji: '🥣' },
+      { id: 6, name: 'Ikan Kembung', category: 'Hewani', fe: 2.3, portion: '100g (1 ekor)', price: 10000, emoji: '🐟' },
+      { id: 7, name: 'Telur Ayam Rebus', category: 'Hewani', fe: 1.8, portion: '1 butir (60g)', price: 3000, emoji: '🥚' },
+      { id: 8, name: 'Daging Sapi', category: 'Hewani', fe: 2.9, portion: '100g (1 potong)', price: 18000, emoji: '🥩' },
+      { id: 9, name: 'Daun Singkong', category: 'Nabati', fe: 2.7, portion: '100g (1 porsi)', price: 3000, emoji: '🌿' },
+      { id: 10, name: 'Kangkung Tumis', category: 'Nabati', fe: 2.5, portion: '100g (1 porsi)', price: 3500, emoji: '🥗' },
+    ];
+
+    // Data Materi Edukasi (Accordion)
+    const EDUCATION_TOPICS = [
+      {
+        title: 'Pengertian Zat Besi (Fe)',
+        icon: '🔬',
+        content: 'Zat besi (Fe) adalah mineral esensial yang sangat dibutuhkan tubuh untuk memproduksi hemoglobin, yaitu protein dalam sel darah merah yang bertugas membawa oksigen dari paru-paru ke seluruh jaringan tubuh.'
+      },
+      {
+        title: 'Fungsi Zat Besi bagi Tubuh',
+        icon: '⚡',
+        content: 'Selain mengangkut oksigen, zat besi berperan penting dalam metabolisme energi, mendukung fungsi sistem kekebalan tubuh, membantu perkembangan otak dan konsentrasi, serta menjaga suhu tubuh tetap optimal.'
+      },
+      {
+        title: 'Anemia & Kaitannya dengan Fe',
+        icon: '🩸',
+        content: 'Anemia defisiensi besi adalah kondisi ketika tubuh kekurangan zat besi sehingga produksi sel darah merah sehat menurun. Akibatnya, pasokan oksigen ke seluruh tubuh berkurang dan menyebabkan tubuh mudah lelah.'
+      },
+      {
+        title: 'Penyebab Kekurangan Zat Besi',
+        icon: '⚠️',
+        content: 'Beberapa penyebab umum meliputi kurangnya asupan makanan kaya zat besi, kehilangan darah (misalnya saat menstruasi berat), gangguan penyerapan zat besi di usus, atau meningkatnya kebutuhan tubuh saat masa pertumbuhan dan kehamilan.'
+      },
+      {
+        title: 'Gejala Kekurangan Zat Besi',
+        icon: '😴',
+        content: 'Gejala yang sering dirasakan dikenal dengan 5L: Lemah, Letih, Lesu, Lelah, dan Lalai. Gejala lain berupa kulit dan kelopak mata tampak pucat, pusing, jantung berdebar, serta sulit berkonsentrasi.'
+      },
+      {
+        title: 'Pencegahan & Tips Penyerapan Fe',
+        icon: '🍊',
+        content: 'Konsumsi makanan sumber zat besi hewani dan nabati setiap hari. Untuk memaksimalkan penyerapan, kombinasikan dengan sumber Vitamin C (jeruk, tomat, jambu biji) dan hindari minum teh atau kopi segera setelah makan karena tanin dapat menghambat penyerapan Fe.'
+      }
+    ];
+
+    // Data Rekomendasi Menu Ekonomis
+    const MENU_RECOMMENDATIONS = [
+      {
+        id: 'hemat-1',
+        name: 'Paket Hemat Mahasiswa',
+        desc: 'Kombinasi lauk nabati dan sayur lokal yang murah namun kaya zat besi.',
+        items: [
+          { foodId: 7, portions: 1, meal: 'Sarapan' },
+          { foodId: 2, portions: 1, meal: 'Makan Siang' },
+          { foodId: 3, portions: 1, meal: 'Makan Siang' },
+          { foodId: 5, portions: 1, meal: 'Camilan' },
+          { foodId: 10, portions: 1, meal: 'Makan Malam' },
+          { foodId: 4, portions: 1, meal: 'Makan Malam' },
+        ]
+      },
+      {
+        id: 'optimal-2',
+        name: 'Paket Optimal Penambah Darah',
+        desc: 'Mengandung sumber zat besi heme dari hati ayam dan ikan kembung yang mudah diserap.',
+        items: [
+          { foodId: 7, portions: 1, meal: 'Sarapan' },
+          { foodId: 1, portions: 0.5, meal: 'Makan Siang' },
+          { foodId: 9, portions: 1, meal: 'Makan Siang' },
+          { foodId: 6, portions: 1, meal: 'Makan Malam' },
+          { foodId: 2, portions: 1, meal: 'Makan Malam' },
+        ]
+      }
+    ];
+
+    // Data asupan dimuat terpisah untuk setiap akun dan tanggal.
+    let todayIntake = [];
+    const pastHistory = [];
+
+    let historyChartInstance = null;
+
+    // Format Rupiah
+    function formatRupiah(num) {
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+
+    // Toast Notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-600' : 'bg-slate-800';
+      toast.className = `${bg} text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2`;
+      toast.innerHTML = `<span>${type === 'success' ? '✅' : 'ℹ️'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // Navigasi Tab
+    const tabMeta = {
+      beranda: { title: 'Beranda', subtitle: 'Ringkasan pemantauan zat besi (Fe) harian Anda' },
+      edukasi: { title: 'Edukasi', subtitle: 'Materi penting seputar zat besi dan pencegahan anemia' },
+      makanan: { title: 'Daftar Makanan', subtitle: 'Katalog makanan lokal kaya zat besi beserta estimasi harga' },
+      hitung: { title: 'Hitung Asupan Fe', subtitle: 'Catat konsumsi makanan dan pantau total zat besi hari ini' },
+      menu: { title: 'Rekomendasi Menu', subtitle: 'Ide susunan menu ekonomis kaya zat besi sehari-hari' },
+      riwayat: { title: 'Riwayat Asupan', subtitle: 'Perkembangan konsumsi zat besi mingguan Anda' }
+    };
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.add('active');
+
+      // Update Desktop Nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-emerald-50 text-emerald-700';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50';
+        }
+      });
+
+      // Update Mobile Nav
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.add('text-emerald-600');
+          btn.classList.remove('text-slate-500');
+        } else {
+          btn.classList.remove('text-emerald-600');
+          btn.classList.add('text-slate-500');
+        }
+      });
+
+      // Update Header
+      document.getElementById('page-title').textContent = tabMeta[tabId].title;
+      document.getElementById('page-subtitle').textContent = tabMeta[tabId].subtitle;
+
+      if (tabId === 'riwayat') {
+        renderHistoryChart();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Bind Nav Clicks
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Render Accordion Edukasi
+    function renderEducation() {
+      const container = document.getElementById('accordion-container');
+      container.innerHTML = EDUCATION_TOPICS.map((topic, idx) => `
+        <div class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm">
+          <button type="button" onclick="toggleAccordion(${idx})" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors">
+            <div class="flex items-center gap-3">
+              <span class="text-xl">${topic.icon}</span>
+              <span class="font-semibold text-slate-900 text-sm sm:text-base">${topic.title}</span>
+            </div>
+            <svg id="acc-icon-${idx}" class="w-5 h-5 text-slate-400 transition-transform duration-200 ${idx === 0 ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+          <div id="acc-content-${idx}" class="px-5 pb-4 text-sm text-slate-600 leading-relaxed ${idx === 0 ? '' : 'hidden'} border-t border-slate-100 pt-3">
+            ${topic.content}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleAccordion(idx) {
+      const content = document.getElementById(`acc-content-${idx}`);
+      const icon = document.getElementById(`acc-icon-${idx}`);
+      const isHidden = content.classList.contains('hidden');
+      content.classList.toggle('hidden');
+      icon.classList.toggle('rotate-180', isHidden);
+    }
+
+    // Render Katalog Makanan
+    let currentFilter = 'Semua';
+    function renderFoodCatalog() {
+      const query = document.getElementById('food-search').value.toLowerCase();
+      const grid = document.getElementById('food-catalog-grid');
+      const filtered = FOOD_DATABASE.filter(food => {
+        const matchCat = currentFilter === 'Semua' || food.category === currentFilter;
+        const matchSearch = food.name.toLowerCase().includes(query);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-500 text-sm">Makanan tidak ditemukan. Coba kata kunci lain.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(food => `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-sage-50 flex items-center justify-center text-2xl border border-sage-100">${food.emoji}</div>
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">${food.name}</h4>
+                <span class="inline-block mt-0.5 text-[10px] font-semibold px-2 py-0.5 rounded-full ${food.category === 'Hewani' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${food.category}</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-sm font-extrabold text-emerald-600">${food.fe} mg</span>
+              <span class="block text-[10px] text-slate-400">Fe / porsi</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-600">
+            <span>${food.portion}</span>
+            <span class="font-semibold text-slate-800">${formatRupiah(food.price)}</span>
+          </div>
+          <button onclick="quickAddFood(${food.id})" class="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-semibold transition-all">
+            + Tambah ke Asupan
+          </button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('food-search').addEventListener('input', renderFoodCatalog);
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = b === btn
+            ? 'filter-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white transition-all'
+            : 'filter-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+        });
+        renderFoodCatalog();
+      });
+    });
+
+    // Quick add dari katalog
+    function quickAddFood(foodId) {
+      todayIntake.push({ uid: Date.now() + Math.random(), foodId, portions: 1 });
+      const food = FOOD_DATABASE.find(f => f.id === foodId);
+      updateAllViews();
+      showToast(`${food.name} (+${food.fe} mg Fe) ditambahkan!`);
+    }
+
+    // Setup Dropdown Hitung Asupan
+    function populateFoodSelect() {
+      const select = document.getElementById('intake-food-select');
+      select.innerHTML = FOOD_DATABASE.map(f => `<option value="${f.id}">${f.emoji} ${f.name} — ${f.fe} mg Fe (${f.portion})</option>`).join('');
+      updatePreviewFe();
+    }
+
+    function updatePreviewFe() {
+      const foodId = parseInt(document.getElementById('intake-food-select').value);
+      const portion = parseFloat(document.getElementById('intake-portion').value) || 0;
+      const food = FOOD_DATABASE.find(f => f.id === foodId);
+      if (food) {
+        document.getElementById('preview-fe').textContent = (food.fe * portion).toFixed(1) + ' mg';
+      }
+    }
+
+    document.getElementById('intake-food-select').addEventListener('change', updatePreviewFe);
+    document.getElementById('intake-portion').addEventListener('input', updatePreviewFe);
+
+    document.getElementById('add-intake-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const foodId = parseInt(document.getElementById('intake-food-select').value);
+      const portions = parseFloat(document.getElementById('intake-portion').value) || 1;
+      todayIntake.push({ uid: Date.now(), foodId, portions });
+      const food = FOOD_DATABASE.find(f => f.id === foodId);
+      updateAllViews();
+      showToast(`${portions}x ${food.name} berhasil dicatat!`);
+      document.getElementById('intake-portion').value = '1';
+      updatePreviewFe();
+    });
+
+    function removeIntakeItem(uid) {
+      todayIntake = todayIntake.filter(item => item.uid !== uid);
+      updateAllViews();
+      showToast('Item dihapus dari catatan hari ini.', 'info');
+    }
+
+    function clearTodayIntake() {
+      if (todayIntake.length === 0) return;
+      todayIntake = [];
+      updateAllViews();
+      showToast('Catatan asupan hari ini dikosongkan.', 'info');
+    }
+
+    // Render Rekomendasi Menu
+    function renderMenuRecommendations() {
+      const grid = document.getElementById('menu-recommendations-grid');
+      grid.innerHTML = MENU_RECOMMENDATIONS.map(menu => {
+        let totalFe = 0;
+        let totalCost = 0;
+        const rowsHtml = menu.items.map(item => {
+          const food = FOOD_DATABASE.find(f => f.id === item.foodId);
+          totalFe += food.fe * item.portions;
+          totalCost += food.price * item.portions;
+          return `
+            <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium text-[10px]">${item.meal}</span>
+                <span class="font-medium text-slate-800">${food.emoji} ${food.name} (${item.portions} porsi)</span>
+              </div>
+              <span class="font-semibold text-emerald-600">${(food.fe * item.portions).toFixed(1)} mg</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-3xl p-6 border border-slate-200/70 shadow-sm flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-1">
+                <h4 class="font-bold text-slate-900 text-base">${menu.name}</h4>
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">${totalFe.toFixed(1)} mg Fe</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-4">${menu.desc}</p>
+              <div class="bg-slate-50/70 rounded-2xl p-3.5">${rowsHtml}</div>
+            </div>
+            <div class="flex items-center justify-between pt-2">
+              <div>
+                <p class="text-[11px] text-slate-500">Estimasi Biaya</p>
+                <p class="text-sm font-bold text-slate-900">${formatRupiah(totalCost)}</p>
+              </div>
+              <button onclick="applyMenu('${menu.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition-all">
+                Gunakan Menu Ini
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function applyMenu(menuId) {
+      const menu = MENU_RECOMMENDATIONS.find(m => m.id === menuId);
+      if (!menu) return;
+      menu.items.forEach((item, i) => {
+        todayIntake.push({ uid: Date.now() + i, foodId: item.foodId, portions: item.portions });
+      });
+      updateAllViews();
+      showToast(`${menu.name} ditambahkan ke catatan hari ini!`);
+      switchTab('hitung');
+    }
+
+    // Hitung total hari ini & Sinkronisasi Semua Halaman
+    function getTodayTotals() {
+      let totalFe = 0;
+      let totalCost = 0;
+      todayIntake.forEach(item => {
+        const food = FOOD_DATABASE.find(f => f.id === item.foodId);
+        if (food) {
+          totalFe += food.fe * item.portions;
+          totalCost += food.price * item.portions;
+        }
+      });
+      return { totalFe, totalCost };
+    }
+
+    function updateAllViews() {
+      saveUserData();
+      const { totalFe, totalCost } = getTodayTotals();
+      const percent = Math.min(Math.round((totalFe / DAILY_TARGET_FE) * 100), 100);
+      const remain = Math.max(DAILY_TARGET_FE - totalFe, 0);
+      const isAchieved = totalFe >= DAILY_TARGET_FE;
+
+      // Update Beranda
+      document.getElementById('home-current-fe').textContent = totalFe.toFixed(1);
+      document.getElementById('home-remain-fe').textContent = remain.toFixed(1);
+      document.getElementById('home-percent').textContent = `${percent}%`;
+      document.getElementById('home-linear-bar').style.width = `${percent}%`;
+      document.getElementById('home-item-count').textContent = `${todayIntake.length} item`;
+      document.getElementById('home-total-cost').textContent = formatRupiah(totalCost);
+
+      const circumference = 326.72;
+      const offset = circumference - (percent / 100) * circumference;
+      document.getElementById('home-circular-bar').style.strokeDashoffset = offset;
+
+      const badge = document.getElementById('home-status-badge');
+      const mot = document.getElementById('home-motivation');
+      if (isAchieved) {
+        badge.textContent = 'Target Tercapai 🎉';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+        mot.textContent = '"Luar biasa! Kebutuhan zat besi harian Anda sudah terpenuhi hari ini."';
+      } else {
+        badge.textContent = 'Belum Tercapai';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+        mot.textContent = `"Butuh ${remain.toFixed(1)} mg Fe lagi untuk mencapai target harian Anda."`;
+      }
+
+      // Update Hitung Asupan Page
+      document.getElementById('calc-total-fe').textContent = `${totalFe.toFixed(1)} mg`;
+      document.getElementById('calc-percent').textContent = `${percent}% tercapai`;
+      document.getElementById('calc-progress-bar').style.width = `${percent}%`;
+
+      const listEl = document.getElementById('today-intake-list');
+      if (todayIntake.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Belum ada makanan tercatat hari ini.</div>`;
+      } else {
+        listEl.innerHTML = todayIntake.map(item => {
+          const food = FOOD_DATABASE.find(f => f.id === item.foodId);
+          return `
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+              <div class="flex items-center gap-3">
+                <span class="text-xl">${food.emoji}</span>
+                <div>
+                  <p class="text-sm font-semibold text-slate-800">${food.name}</p>
+                  <p class="text-[11px] text-slate-500">${item.portions} porsi • ${formatRupiah(food.price * item.portions)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-sm font-bold text-emerald-600">${(food.fe * item.portions).toFixed(1)} mg</span>
+                <button onclick="removeIntakeItem(${item.uid})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Update Tabel & Grafik Riwayat
+      renderHistoryTable(totalFe);
+      if (historyChartInstance) {
+        renderHistoryChart();
+      }
+    }
+
+    function renderHistoryTable(todayFe) {
+      const tbody = document.getElementById('history-table-body');
+      const allData = [...pastHistory, { day: 'Hari Ini', fe: parseFloat(todayFe.toFixed(1)), isToday: true }];
+      tbody.innerHTML = allData.reverse().map(row => {
+        const ok = row.fe >= DAILY_TARGET_FE;
+        return `
+          <tr class="${row.isToday ? 'bg-emerald-50/50 font-semibold' : ''}">
+            <td class="py-3 text-slate-800">${row.day}</td>
+            <td class="py-3 text-emerald-700 font-bold">${row.fe.toFixed(1)} mg</td>
+            <td class="py-3 text-slate-500">${DAILY_TARGET_FE.toFixed(1)} mg</td>
+            <td class="py-3 text-right">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                ${ok ? 'Tercapai' : 'Belum'}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderHistoryChart() {
+      const ctx = document.getElementById('feHistoryChart').getContext('2d');
+      const { totalFe } = getTodayTotals();
+      const labels = [...pastHistory.map(d => d.day), 'Hari Ini'];
+      const values = [...pastHistory.map(d => d.fe), parseFloat(totalFe.toFixed(1))];
+      const targets = labels.map(() => DAILY_TARGET_FE);
+
+      if (historyChartInstance) {
+        historyChartInstance.destroy();
+      }
+
+      historyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Asupan Fe (mg)',
+              data: values,
+              backgroundColor: labels.map((_, i) => i === labels.length - 1 ? '#059669' : '#6ee7b7'),
+              borderRadius: 8,
+              borderSkipped: false,
+            },
+            {
+              label: 'Target Harian (18 mg)',
+              data: targets,
+              type: 'line',
+              borderColor: '#f59e0b',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              pointRadius: 0,
+              fill: false,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 22, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // Inisialisasi Aplikasi
+    window.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      document.getElementById('header-date').textContent = now.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+      renderEducation();
+      renderFoodCatalog();
+      populateFoodSelect();
+      renderMenuRecommendations();
+      const savedEmail = localStorage.getItem(SESSION_KEY);
+      const savedUser = savedEmail ? readUsers()[savedEmail] : null;
+      if (savedUser) {
+        enterApp(savedUser);
+      } else {
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('app-shell').classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
